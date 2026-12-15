@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Clube do Livro Estante Aberta — Protótipo Didático</title>
+<style>
+/* =========================================================
+   PARTE 1 — FERRAMENTA DO PROFESSOR (barra do simulador + inspetor)
+   Não faz parte do site que os alunos vão construir.
+   ========================================================= */
+html { scroll-behavior: smooth; }
+body { margin: 0; padding-top: 56px; }
+#simulador, #simulador *, #dica, #dica *, #painel, #painel *, #etiquetasDivs * {
+  box-sizing: border-box;
+}
+
+#simulador {
+  position: fixed; top: 0; left: 0; right: 0; height: 56px; z-index: 10000;
+  background: #1E1E2E; color: #CDD6F4;
+  font-family: "Segoe UI", Roboto, Arial, sans-serif; font-size: 13px;
+  display: flex; align-items: center; gap: 10px; padding: 0 14px;
+  box-shadow: 0 2px 8px rgba(0,0,0,.35);
+}
+#simulador .abas { display: flex; gap: 6px; }
+#simulador .aba {
+  background: #F5F5F5; color: #1E1E2E; border: 0; border-radius: 6px 6px 0 0;
+  padding: 9px 16px; font: inherit; font-weight: 700; cursor: default;
+}
+#simulador .endereco {
+  flex: 1; background: #11111B; border-radius: 16px; padding: 7px 14px;
+  color: #A6ADC8; font-family: Consolas, "Courier New", monospace;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+#simulador .endereco b { color: #F9E2AF; font-weight: 400; }
+#btnInspetor {
+  display: flex; align-items: center; gap: 10px; cursor: pointer;
+  background: #313244; color: #CDD6F4; border: 1px solid #45475A;
+  border-radius: 20px; padding: 6px 8px 6px 14px; font: inherit; font-weight: 600;
+}
+#btnInspetor .trilho {
+  width: 64px; height: 26px; border-radius: 13px; background: #585B70;
+  position: relative; font-size: 11px; font-weight: 700;
+  display: flex; align-items: center; justify-content: flex-end; padding: 0 8px; color: #CDD6F4;
+}
+#btnInspetor .bolinha {
+  position: absolute; left: 3px; top: 3px; width: 20px; height: 20px;
+  border-radius: 50%; background: #FFFFFF; transition: left .2s;
+}
+#btnInspetor.ligado .trilho { background: #40A02B; justify-content: flex-start; color: #FFFFFF; }
+#btnInspetor.ligado .bolinha { left: 41px; }
+
+#dica {
+  position: fixed; top: 64px; right: 14px; z-index: 10000;
+  background: #1E1E2E; color: #CDD6F4; border-radius: 8px; padding: 8px 12px;
+  font: 12px/1.45 "Segoe UI", Roboto, Arial, sans-serif; max-width: 305px;
+  box-shadow: 0 4px 14px rgba(0,0,0,.3); display: none; border: 1px solid #45475A;
+}
+body.inspetor-on #dica { display: block; }
+body.inspetor-on #site, body.inspetor-on #site * { cursor: crosshair !important; }
+
+/* Etiquetas nos cantos das divs/containers para inspecionar a caixa inteira */
+#etiquetasDivs {
+  position: fixed; inset: 0; pointer-events: none; z-index: 9997; display: none;
+}
+body.inspetor-on #etiquetasDivs { display: block; }
+.etiqueta-div {
+  position: fixed; pointer-events: auto; cursor: pointer;
+  background: rgba(30, 30, 46, 0.88); color: #89B4FA;
+  border: 1px solid #585B70; border-radius: 4px;
+  padding: 2px 6px; font: 700 10.5px/1.2 Consolas, "Courier New", monospace;
+  box-shadow: 0 1px 4px rgba(0,0,0,.3); white-space: nowrap;
+}
+.etiqueta-div.ativa {
+  background: #F38BA8; color: #1E1E2E; border-color: #F38BA8;
+}
+
+/* Camadas do box model */
+#camadas { position: fixed; inset: 0; pointer-events: none; z-index: 9998; display: none; }
+#camadas div { position: fixed; pointer-events: none; box-sizing: border-box; }
+#cMargem   { border-style: solid; border-color: rgba(246,153,63,.45); }
+#cBorda    { border-style: solid; border-color: rgba(250,204,21,.65); }
+#cPadding  { border-style: solid; border-color: rgba(134,239,172,.55); }
+#cConteudo { background: rgba(96,165,250,.28); outline: 1px dashed rgba(37,99,235,.9); }
+
+#painel {
+  position: fixed; z-index: 9999; pointer-events: none; display: none;
+  width: 345px; background: #1E1E2E; color: #CDD6F4; border-radius: 10px;
+  font: 12.5px/1.5 Consolas, "Courier New", monospace;
+  box-shadow: 0 10px 30px rgba(0,0,0,.45); overflow: hidden; border: 1px solid #45475A;
+}
+#painel .topo { background: #313244; padding: 8px 12px; color: #F38BA8; font-weight: 700; word-break: break-all; }
+#painel .topo .fixado { float: right; color: #F9E2AF; font-size: 11px; }
+#painel .corpo { padding: 8px 12px 10px; }
+#painel .linha { display: flex; gap: 8px; padding: 2px 0; }
+#painel .rot { color: #89B4FA; min-width: 122px; }
+#painel .val { color: #A6E3A1; word-break: break-word; }
+#painel .sub { color: #7F849C; font-size: 11px; }
+#painel .sep { border-top: 1px solid #45475A; margin: 6px 0; }
+#painel.fixo { pointer-events: auto; }
+#painel .cor-copiar { border-bottom: 1px dashed #A6E3A1; }
+#painel.fixo .cor-copiar { cursor: copy; }
+#painel .cor-copiar.copiado { color: #F9E2AF; border-bottom-color: #F9E2AF; }
+#painel .aviso-copiar { color: #7F849C; font-size: 11px; margin-top: 4px; }
+#painel .amostra {
+  display: inline-block; width: 13px; height: 13px; border: 1px solid #CDD6F4;
+  border-radius: 3px; vertical-align: -2px; margin-right: 6px;
+}
+#painel .xadrez {
+  background-image: linear-gradient(45deg,#999 25%,transparent 25%,transparent 75%,#999 75%),
+                    linear-gradient(45deg,#999 25%,#DDD 25%,#DDD 75%,#999 75%);
+  background-size: 6px 6px; background-position: 0 0, 3px 3px;
+}
+#painel .legenda { display: flex; gap: 10px; margin-top: 6px; font-size: 11px; color: #A6ADC8; flex-wrap: wrap; }
+#painel .legenda i { display: inline-block; width: 10px; height: 10px; margin-right: 4px; vertical-align: -1px; }
+
+/* Botões de download (ferramenta) — estáticos, sem efeito hover */
+.baixar {
+  position: absolute; right: 8px; bottom: 8px; z-index: 2;
+  background: rgba(17,17,27,.76); color: #FFFFFF; border: 0; border-radius: 6px;
+  padding: 5px 9px; font: 600 11px "Segoe UI", Roboto, Arial, sans-serif; cursor: pointer;
+}
+.baixar.baixar-logo {
+  position: static; display: inline-block; margin-top: 6px;
+  padding: 2px 8px; font-size: 10px; border-radius: 4px;
+}
+
+/* =========================================================
+   PARTE 2 — O SITE "ESTANTE ABERTA" (o que os alunos vão reproduzir)
+   Usa box-sizing padrão (content-box) como no CSS puro iniciante.
+   ========================================================= */
+#site, #site * { box-sizing: content-box; }
+
+#site {
+  font-family: Georgia, "Times New Roman", serif;
+  color: #2D241E;
+  background-color: #FAF6F0;
+}
+
+/* 1. Cabeçalho (sem menu de navegação) */
+.cabecalho {
+  background-color: #5C2D16;
+  color: #FFFFFF;
+  padding: 32px 24px;
+  text-align: center;
+}
+.logo-icone {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  display: block;
+  margin: 0 auto;
+}
+.titulo-site {
+  font-size: 34px;
+  font-weight: 700;
+  color: #FFFFFF;
+  margin: 12px 0 6px 0;
+}
+.subtitulo-site {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 16px;
+  color: #FDE68A;
+  margin: 0;
+}
+
+/* 2. Seção simples em coluna (fluxo normal, sem precisar ajustar posição) */
+.secao-clube {
+  background-color: #FFFFFF;
+  border: 1px solid #E6DCD2;
+  border-radius: 12px;
+  margin: 40px;
+  padding: 32px;
+}
+.titulo-secao {
+  font-size: 26px;
+  color: #5C2D16;
+  margin: 0 0 16px 0;
+}
+.secao-clube p {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 16px;
+  line-height: 1.7;
+  color: #3F332C;
+  margin: 0 0 12px 0;
+}
+.secao-clube p:last-child {
+  margin-bottom: 0;
+}
+
+/* 3. Seção em linha (imagem de um lado e conteúdo de texto ao lado) */
+.card-leitura {
+  background-color: #FFFFFF;
+  border: 1px solid #E6DCD2;
+  border-radius: 12px;
+  margin: 0 40px 48px 40px;
+  overflow: hidden;
+  display: flex;
+}
+.foto {
+  position: relative;
+  width: 340px;
+  height: 320px;
+  flex-shrink: 0;
+  margin: 0;
+}
+.foto img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.leitura-texto {
+  padding: 32px;
+}
+.etiqueta {
+  display: inline-block;
+  font-family: Arial, Helvetica, sans-serif;
+  background-color: #FDE68A;
+  color: #78350F;
+  padding: 5px 12px;
+  border-radius: 16px;
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+.leitura-texto h2 {
+  font-size: 28px;
+  color: #5C2D16;
+  margin: 0 0 8px 0;
+}
+.ficha-livro {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  color: #78716C;
+  margin: 0 0 16px 0;
+}
+.resumo-livro {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 16px;
+  line-height: 1.65;
+  color: #3F332C;
+  margin: 0 0 22px 0;
+}
+.botao {
+  display: inline-block;
+  font-family: Arial, Helvetica, sans-serif;
+  background-color: #B45309;
+  color: #FFFFFF;
+  padding: 12px 24px;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: 700;
+  border: 0;
+  cursor: pointer;
+}
+
+/* 4. Rodapé simples (sem link externo) */
+.rodape {
+  background-color: #291D18;
+  color: #E7DDD3;
+  padding: 24px 40px;
+  text-align: center;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 14px;
+}
+.rodape p {
+  margin: 4px 0;
+}
+
+@media (max-width: 800px) {
+  .card-leitura { flex-direction: column; margin: 0 20px 32px 20px; }
+  .secao-clube { margin: 20px; padding: 22px; }
+  .foto { width: 100%; height: 240px; }
+  .leitura-texto { padding: 22px; }
+  #simulador .endereco { display: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- ================== FERRAMENTA: barra do simulador ================== -->
+<div id="simulador" data-ferramenta>
+  <div class="abas">
+    <span class="aba">📄 index.html</span>
+  </div>
+  <div class="endereco">file:///projeto-estante-aberta/<b>index.html</b></div>
+  <button id="btnInspetor" type="button" title="Liga/desliga o Modo Inspetor">
+    🔍 Modo Inspetor
+    <span class="trilho"><span class="bolinha"></span><span id="txtSwitch">OFF</span></span>
+  </button>
+</div>
+<div id="dica" data-ferramenta>
+  <b>🔍 Modo Inspetor ligado</b><br>
+  Passe o mouse nos elementos ou nas <b>etiquetas nos cantos das caixas</b> (útil quando o conteúdo ocupa toda a div).<br>
+  <b>Clique</b> para fixar/soltar · <b>Esc</b> solta.<br>
+  Com o painel fixado, clique num <b>código de cor</b> para copiar.<br>
+  <span style="color:#F6993F">■</span> margin
+  <span style="color:#FACC15">■</span> border
+  <span style="color:#86EFAC">■</span> padding
+  <span style="color:#60A5FA">■</span> conteúdo
+</div>
+<div id="etiquetasDivs" data-ferramenta></div>
+<div id="camadas" data-ferramenta>
+  <div id="cMargem"></div><div id="cBorda"></div><div id="cPadding"></div><div id="cConteudo"></div>
+</div>
+<div id="painel" data-ferramenta></div>
+
+<!-- ================== O SITE (PÁGINA ÚNICA) ================== -->
+<div id="site">
+
+  <header class="cabecalho">
+    <img class="logo-icone" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='512' height='512' viewBox='0 0 100 100'><circle cx='50' cy='50' r='50' fill='%23FFF8EB'/><path d='M20 31 C30 27 42 29 50 35 C58 29 70 27 80 31 L80 71 C70 67 58 69 50 75 C42 69 30 67 20 71 Z' fill='%235C2D16'/><path d='M24 34 C32 31 42 33 48.5 38 L48.5 70 C42 65 32 63 24 66 Z' fill='%23FFFFFF'/><path d='M76 34 C68 31 58 33 51.5 38 L51.5 70 C58 65 68 63 76 66 Z' fill='%23FFFFFF'/><path d='M60 32 L68 32 L68 54 L64 50 L60 54 Z' fill='%23D97706'/></svg>" alt="Logo Estante Aberta" data-nome="logo-estante-aberta.png">
+    <h1 class="titulo-site">Estante Aberta</h1>
+    <p class="subtitulo-site">Clube do Livro &amp; Sebo Cultural</p>
+  </header>
+
+  <div class="secao-clube">
+    <h2 class="titulo-secao">Como Funciona o Clube</h2>
+    <p>O <strong>Estante Aberta</strong> é um clube de leitura gratuito voltado para estudantes e apaixonados por boas histórias. Todo mês escolhemos uma obra diferente para ler no nosso próprio ritmo e conversar em uma roda presencial acolhedora.</p>
+    <p>Você não precisa comprar o livro para participar: nossa estante comunitária conta com exemplares disponíveis para empréstimo solidário e troca entre os participantes.</p>
+    <p><strong>Próximo encontro presencial:</strong> sábado, 28 de março, às 15h — Sala de Leitura da Biblioteca Comunitária (entrada gratuita).</p>
+  </div>
+
+  <div class="card-leitura">
+    <div class="foto">
+      <img src="https://images.unsplash.com/photo-1512820790803-83ca734da794?w=900&q=80" alt="Livro aberto sobre mesa de madeira" data-nome="leitura-do-mes.jpg">
+    </div>
+    <div class="leitura-texto">
+      <span class="etiqueta">Leitura do Mês</span>
+      <h2>Capitães da Areia</h2>
+      <p class="ficha-livro">Autor: Jorge Amado · 280 páginas · Romance Brasileiro</p>
+      <p class="resumo-livro">Nas ruas e no trapiche de Salvador, um grupo de jovens vive intensas aventuras em busca de liberdade, amizade e sonhos. Um clássico envolvente que rende ótimas reflexões e debates no clube.</p>
+      <button class="botao">Participar da Leitura</button>
+    </div>
+  </div>
+
+  <footer class="rodape">
+    <p>© 2026 Clube do Livro Estante Aberta — Projeto Cultural Comunitário.</p>
+    <p>Encontros mensais presenciais e empréstimo solidário de livros.</p>
+  </footer>
+
+</div>
+
+<script>
+(function () {
+  /* ---------------- Imagens: fallback + botão "Baixar" ---------------- */
+  function svgReserva(texto) {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600">
+      <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FEF3C7"/><stop offset="1" stop-color="#E6DCD2"/></linearGradient></defs>
+      <rect width="800" height="600" fill="url(#g)"/><text x="400" y="285" font-size="130" text-anchor="middle">📖</text>
+      <text x="400" y="395" font-family="Georgia, serif" font-size="32" fill="#5C2D16" text-anchor="middle">${texto}</text></svg>`;
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }
+
+  document.querySelectorAll('#site .foto img').forEach(img => {
+    img.addEventListener('error', () => {
+      if (!img.dataset.reserva) {
+        img.dataset.reserva = '1';
+        img.src = svgReserva(img.alt);
+        img.dataset.nome = img.dataset.nome.replace(/\.jpg$/, '.svg');
+      }
+    });
+    const b = document.createElement('button');
+    b.className = 'baixar'; b.type = 'button'; b.textContent = '⬇ Baixar imagem';
+    b.setAttribute('data-ferramenta', '');
+    b.addEventListener('click', ev => { ev.preventDefault(); ev.stopPropagation(); baixar(img, b); });
+    img.parentElement.appendChild(b);
+  });
+
+  // Logo: botão discreto logo abaixo do ícone da logo
+  document.querySelectorAll('#site img.logo-icone').forEach(img => {
+    const wrapBtn = document.createElement('div');
+    wrapBtn.setAttribute('data-ferramenta', '');
+    const b = document.createElement('button');
+    b.className = 'baixar baixar-logo'; b.type = 'button'; b.textContent = '⬇ Baixar logo';
+    b.setAttribute('data-ferramenta', '');
+    b.addEventListener('click', ev => { ev.preventDefault(); ev.stopPropagation(); baixar(img, b); });
+    wrapBtn.appendChild(b);
+    img.insertAdjacentElement('afterend', wrapBtn);
+  });
+
+  // Converte SVG em PNG (512×512) para facilitar o uso pelos alunos
+  function svgParaPng(img) {
+    return new Promise((ok, falha) => {
+      const tmp = new Image();
+      tmp.onload = () => {
+        const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+        c.getContext('2d').drawImage(tmp, 0, 0, 512, 512);
+        c.toBlob(b => b ? ok(b) : falha(new Error('png')), 'image/png');
+      };
+      tmp.onerror = falha;
+      tmp.src = img.src;
+    });
+  }
+
+  async function baixar(img, botao) {
+    const nome = img.dataset.nome || 'imagem.jpg';
+    const original = botao.textContent;
+    botao.textContent = '⏳ Baixando...';
+    try {
+      let blob;
+      if (/^data:image\/svg/.test(img.src) && /\.png$/.test(nome)) {
+        blob = await svgParaPng(img);
+      } else {
+        const resp = await fetch(img.currentSrc || img.src, { mode: 'cors' });
+        if (!resp.ok) throw new Error(resp.status);
+        blob = await resp.blob();
+      }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = nome; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      botao.textContent = '✔ Baixada!';
+    } catch (err) {
+      window.open(img.src, '_blank');
+      botao.textContent = '↗ Aberta em nova guia';
+    }
+    setTimeout(() => { botao.textContent = original; }, 2200);
+  }
+
+  /* ---------------- MODO INSPETOR ---------------- */
+  const site = document.getElementById('site');
+  const btn = document.getElementById('btnInspetor');
+  const txtSwitch = document.getElementById('txtSwitch');
+  const camadas = document.getElementById('camadas');
+  const etiquetasDivs = document.getElementById('etiquetasDivs');
+  const painel = document.getElementById('painel');
+  const cM = document.getElementById('cMargem'), cB = document.getElementById('cBorda'),
+        cP = document.getElementById('cPadding'), cC = document.getElementById('cConteudo');
+  let ligado = false, alvo = null, fixado = false, mouseX = 0, mouseY = 0;
+
+  // Cria etiquetas nos cantos de todos os containers (div, header, footer) do site
+  const itensEtiqueta = [];
+  function nomeCurtoContainer(el) {
+    let s = el.tagName.toLowerCase();
+    if (el.id) s += '#' + el.id;
+    else if (el.classList.length) s += '.' + [...el.classList].join('.');
+    return s;
+  }
+  function prepararEtiquetasContainers() {
+    etiquetasDivs.innerHTML = '';
+    itensEtiqueta.length = 0;
+    site.querySelectorAll('div, header, footer').forEach(el => {
+      if (el.hasAttribute('data-ferramenta') || el.closest('[data-ferramenta]')) return;
+      const tag = document.createElement('span');
+      tag.className = 'etiqueta-div';
+      tag.setAttribute('data-ferramenta', '');
+      tag.textContent = '▣ ' + nomeCurtoContainer(el);
+      tag.title = 'Inspecionar ' + rotuloTag(el);
+      tag._alvo = el;
+      etiquetasDivs.appendChild(tag);
+      itensEtiqueta.push({ el, tag });
+    });
+  }
+
+  function posicionarEtiquetasContainers() {
+    if (!ligado) return;
+    const ocupados = [];
+    itensEtiqueta.forEach(({ el, tag }) => {
+      const r = el.getBoundingClientRect();
+      tag.classList.toggle('ativa', alvo === el);
+      if (r.width <= 0 || r.height <= 0 || r.bottom <= 58 || r.top >= innerHeight || r.right <= 0 || r.left >= innerWidth) {
+        tag.style.display = 'none';
+        return;
+      }
+      if (r.top < 56 && r.bottom < 86) {
+        tag.style.display = 'none';
+        return;
+      }
+      tag.style.display = 'block';
+      const w = tag.offsetWidth || 90;
+      const h = tag.offsetHeight || 18;
+      let x = Math.max(4, Math.round(r.left + 4));
+      let y = Math.round(r.top < 56 ? 60 : r.top + 4);
+
+      // Evita sobreposição quando uma div começa exatamente no mesmo canto da div pai
+      let tentativas = 0;
+      while (tentativas < 10) {
+        const colide = ocupados.find(o => !(x + w + 4 <= o.x || x >= o.x + o.w + 4 || y + h + 3 <= o.y || y >= o.y + o.h + 3));
+        if (!colide) break;
+        x = colide.x + colide.w + 5;
+        if (x + w > Math.min(innerWidth - 6, r.right - 4) && y + h + 4 < r.bottom - h) {
+          x = Math.max(4, Math.round(r.left + 4));
+          y += h + 4;
+        }
+        tentativas++;
+      }
+      tag.style.left = x + 'px';
+      tag.style.top = y + 'px';
+      ocupados.push({ x, y, w, h });
+    });
+  }
+
+  btn.addEventListener('click', () => {
+    ligado = !ligado;
+    btn.classList.toggle('ligado', ligado);
+    txtSwitch.textContent = ligado ? 'ON' : 'OFF';
+    document.body.classList.toggle('inspetor-on', ligado);
+    if (ligado) {
+      if (!itensEtiqueta.length) prepararEtiquetasContainers();
+      posicionarEtiquetasContainers();
+    } else {
+      esconder();
+    }
+  });
+
+  function esconder() {
+    alvo = null; fixado = false;
+    camadas.style.display = 'none'; painel.style.display = 'none';
+    posicionarEtiquetasContainers();
+  }
+
+  function elementoInspecionavel(el) {
+    if (!el) return null;
+    const etq = el.closest && el.closest('.etiqueta-div');
+    if (etq && etq._alvo) return etq._alvo;
+    while (el && el.hasAttribute && el.hasAttribute('data-ferramenta')) el = el.parentElement;
+    if (!el || !site.contains(el) || el === site) return null;
+    return el;
+  }
+
+  // Converte qualquer cor CSS computada para HEX exato
+  const ctx = document.createElement('canvas').getContext('2d');
+  function corParaHex(cor) {
+    let m = cor.match(/rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:[\s,\/]+([\d.]+%?))?\s*\)/i);
+    if (!m) {
+      ctx.fillStyle = '#000'; ctx.fillStyle = cor;
+      m = ctx.fillStyle.match(/rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:[\s,\/]+([\d.]+%?))?\s*\)/i);
+      if (!m && /^#/.test(ctx.fillStyle)) return { hex: ctx.fillStyle.toUpperCase(), alfa: 1 };
+    }
+    if (!m) return { hex: cor, alfa: 1 };
+    let a = m[4] === undefined ? 1 : (m[4].endsWith('%') ? parseFloat(m[4]) / 100 : parseFloat(m[4]));
+    const h = n => Math.round(Math.min(255, parseFloat(n))).toString(16).padStart(2, '0').toUpperCase();
+    let hex = '#' + h(m[1]) + h(m[2]) + h(m[3]);
+    if (a < 1) hex += h(a * 255);
+    return { hex, alfa: a };
+  }
+
+  function px(v) { const n = Math.round(parseFloat(v) * 100) / 100; return n === 0 ? '0' : n + 'px'; }
+  function atalho(t, r, b, l) {
+    [t, r, b, l] = [t, r, b, l].map(px);
+    if (t === r && r === b && b === l) return t;
+    if (t === b && r === l) return `${t} ${r}`;
+    if (r === l) return `${t} ${r} ${b}`;
+    return `${t} ${r} ${b} ${l}`;
+  }
+  function lados(cs, prop, suf) {
+    return ['top', 'right', 'bottom', 'left'].map(s => cs.getPropertyValue(`${prop}-${s}${suf || ''}`));
+  }
+
+  function descreverBorda(cs) {
+    const ls = ['top', 'right', 'bottom', 'left'].map(s => {
+      const w = parseFloat(cs.getPropertyValue(`border-${s}-width`));
+      const st = cs.getPropertyValue(`border-${s}-style`);
+      if (!w || st === 'none' || st === 'hidden') return 'none';
+      return `${px(w)} ${st} ${corHtml(corParaHex(cs.getPropertyValue(`border-${s}-color`)).hex)}`;
+    });
+    if (ls.every(x => x === ls[0])) return ls[0];
+    const nomes = ['top', 'right', 'bottom', 'left'];
+    return ls.map((x, i) => x === 'none' ? null : `border-${nomes[i]}: ${x}`).filter(Boolean).join('<br>');
+  }
+
+  function rotuloTag(el) {
+    let s = '<' + el.tagName.toLowerCase();
+    if (el.id) s += ` id="${el.id}"`;
+    const cls = [...el.classList];
+    if (cls.length) s += ` class="${cls.join(' ')}"`;
+    if (el.tagName === 'A' && el.getAttribute('href')) s += ` href="${el.getAttribute('href')}"`;
+    if (el.target) s += ` target="${el.target}"`;
+    return s + '>';
+  }
+
+  function fundoVisivel(el) {
+    let p = el.parentElement;
+    while (p) {
+      const c = corParaHex(getComputedStyle(p).backgroundColor);
+      if (c.alfa > 0) return { hex: c.hex, de: rotuloTag(p) };
+      p = p.parentElement;
+    }
+    return { hex: '#FFFFFF', de: '<body>' };
+  }
+
+  const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const pesos = { 100: 'thin', 200: 'extra-light', 300: 'light', 400: 'normal', 500: 'medium', 600: 'semi-bold', 700: 'bold', 800: 'extra-bold', 900: 'black' };
+
+  function linha(r, v, sub) { return `<div class="linha"><span class="rot">${r}</span><span class="val">${v}${sub ? `<br><span class="sub">${sub}</span>` : ''}</span></div>`; }
+
+  function desenhar() {
+    if (!alvo || !document.contains(alvo) || (!alvo.offsetParent && alvo.tagName !== 'BODY')) { esconder(); return; }
+    const cs = getComputedStyle(alvo);
+    const r = alvo.getBoundingClientRect();
+    const [mt, mr, mb, ml] = lados(cs, 'margin').map(v => Math.max(0, parseFloat(v) || 0));
+    const [bt, br, bb, bl] = lados(cs, 'border', '-width').map(v => parseFloat(v) || 0);
+    const [pt, pr, pb, pl] = lados(cs, 'padding').map(v => parseFloat(v) || 0);
+
+    const pos = (el, x, y, w, h, bw) => {
+      Object.assign(el.style, { left: x + 'px', top: y + 'px', width: Math.max(0, w) + 'px', height: Math.max(0, h) + 'px' });
+      if (bw) el.style.borderWidth = bw.map(v => v + 'px').join(' ');
+    };
+    pos(cM, r.left - ml, r.top - mt, r.width + ml + mr, r.height + mt + mb, [mt, mr, mb, ml]);
+    pos(cB, r.left, r.top, r.width, r.height, [bt, br, bb, bl]);
+    pos(cP, r.left + bl, r.top + bt, r.width - bl - br, r.height - bt - bb, [pt, pr, pb, pl]);
+    pos(cC, r.left + bl + pl, r.top + bt + pt, r.width - bl - br - pl - pr, r.height - bt - bb - pt - pb);
+    camadas.style.display = 'block';
+    posicionarEtiquetasContainers();
+
+    // --- Painel: SOMENTE width e height do conteúdo, e SEM spoilers de flexbox ---
+    const bg = corParaHex(cs.backgroundColor);
+    const tx = corParaHex(cs.color);
+    let bgHtml;
+    if (bg.alfa === 0) {
+      const fv = fundoVisivel(alvo);
+      bgHtml = `<span class="amostra xadrez"></span>transparent` +
+               `<br><span class="sub">fundo visível: <span class="amostra" style="background:${fv.hex}"></span>${corHtml(fv.hex)} (de ${esc(fv.de)})</span>`;
+    } else {
+      bgHtml = `<span class="amostra" style="background:${bg.hex}"></span>${corHtml(bg.hex)}`;
+    }
+    const wConteudo = Math.max(0, r.width - bl - br - pl - pr);
+    const hConteudo = Math.max(0, r.height - bt - bb - pt - pb);
+    const peso = cs.fontWeight;
+
+    painel.innerHTML =
+      `<div class="topo">${fixado ? '<span class="fixado">📌 fixado</span>' : ''}${esc(rotuloTag(alvo))}</div><div class="corpo">` +
+      linha('width × height', `${px(wConteudo)} × ${px(hConteudo)}`) +
+      '<div class="sep"></div>' +
+      linha('margin', atalho(...lados(cs, 'margin')) + ';') +
+      linha('padding', atalho(...lados(cs, 'padding')) + ';') +
+      linha('border', descreverBorda(cs) + ';') +
+      '<div class="sep"></div>' +
+      linha('background-color', bgHtml) +
+      linha('color', `<span class="amostra" style="background:${tx.hex}"></span>${corHtml(tx.hex)}`) +
+      (alvo.tagName === 'IMG' ? infoImagem(alvo, cs) : '') +
+      '<div class="sep"></div>' +
+      linha('font-size', px(cs.fontSize) + ';') +
+      linha('font-weight', `${peso};`, pesos[peso] ? `(${pesos[peso]})` : '') +
+      (fixado ? '<div class="aviso-copiar">💡 Clique num código de cor para copiar</div>' : '') +
+      `<div class="legenda"><span><i style="background:rgba(246,153,63,.7)"></i>margin</span><span><i style="background:rgba(250,204,21,.8)"></i>border</span><span><i style="background:rgba(134,239,172,.8)"></i>padding</span><span><i style="background:rgba(96,165,250,.6)"></i>conteúdo</span></div>` +
+      '</div>';
+    painel.classList.toggle('fixo', fixado);
+    painel.style.display = 'block';
+    posicionarPainel();
+  }
+
+  // Informações extras só para imagens
+  const explicaFit = {
+    cover: 'preenche toda a caixa sem distorcer; o que sobra da foto é cortado',
+    contain: 'mostra a foto inteira sem distorcer; pode sobrar espaço vazio',
+    fill: 'estica a imagem para o tamanho da caixa (pode distorcer)',
+    none: 'mantém o tamanho original, sem redimensionar',
+    'scale-down': 'usa o menor resultado entre none e contain'
+  };
+  function infoImagem(img, cs) {
+    const fit = cs.objectFit;
+    const posicao = cs.objectPosition === '50% 50%' ? 'center' : cs.objectPosition;
+    return '<div class="sep"></div>' +
+      linha('object-fit', fit + ';', explicaFit[fit] || '') +
+      linha('object-position', posicao + ';', 'parte da foto que fica visível') +
+      (img.naturalWidth ? linha('tamanho original', `${img.naturalWidth}px × ${img.naturalHeight}px`, 'tamanho real do arquivo da imagem') : '');
+  }
+
+  // Código de cor clicável (copia para a área de transferência quando o painel está fixado)
+  function corHtml(hex) {
+    return `<span class="cor-copiar" data-copiar="${hex}" title="Clique para copiar">${hex}</span>`;
+  }
+  async function copiarTexto(texto) {
+    try { await navigator.clipboard.writeText(texto); return true; }
+    catch (e) {
+      const t = document.createElement('textarea');
+      t.value = texto; t.style.position = 'fixed'; t.style.opacity = '0';
+      document.body.appendChild(t); t.select();
+      const ok = document.execCommand('copy'); t.remove(); return ok;
+    }
+  }
+  painel.addEventListener('click', async e => {
+    e.stopPropagation();
+    const alvoCor = e.target.closest('.cor-copiar');
+    if (!alvoCor || !fixado) return;
+    const hex = alvoCor.dataset.copiar;
+    const ok = await copiarTexto(hex);
+    alvoCor.textContent = ok ? '✔ copiado!' : '✖ erro ao copiar';
+    alvoCor.classList.add('copiado');
+    setTimeout(() => { alvoCor.textContent = hex; alvoCor.classList.remove('copiado'); }, 1200);
+  });
+
+  function posicionarPainel() {
+    const w = painel.offsetWidth, h = painel.offsetHeight;
+    let x = mouseX + 18, y = mouseY + 18;
+    if (x + w > innerWidth - 8) x = mouseX - w - 18;
+    if (y + h > innerHeight - 8) y = innerHeight - h - 8;
+    painel.style.left = Math.max(8, x) + 'px';
+    painel.style.top = Math.max(64, y) + 'px';
+  }
+
+  document.addEventListener('mousemove', e => {
+    if (!ligado || fixado) return;
+    mouseX = e.clientX; mouseY = e.clientY;
+    const el = elementoInspecionavel(document.elementFromPoint(e.clientX, e.clientY));
+    if (!el) {
+      alvo = null;
+      camadas.style.display = 'none';
+      painel.style.display = 'none';
+      posicionarEtiquetasContainers();
+      return;
+    }
+    alvo = el; desenhar();
+  });
+
+  // No modo inspetor, o clique fixa/solta o painel (e permite trocar direto clicando noutra etiqueta de div)
+  document.addEventListener('click', e => {
+    if (!ligado) return;
+    if (e.target.closest('#simulador, #painel')) return;
+    const etqClicada = e.target.closest('.etiqueta-div');
+    const el = elementoInspecionavel(e.target);
+    if (!el) return;
+    e.preventDefault(); e.stopPropagation();
+    if (fixado) {
+      if (etqClicada && el !== alvo) {
+        alvo = el; mouseX = e.clientX; mouseY = e.clientY;
+      } else {
+        fixado = false; mouseX = e.clientX; mouseY = e.clientY; alvo = el;
+      }
+    } else {
+      fixado = true; mouseX = e.clientX; mouseY = e.clientY; alvo = el;
+    }
+    desenhar();
+  }, true);
+
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && fixado) { fixado = false; desenhar(); } });
+  addEventListener('scroll', () => {
+    if (!ligado) return;
+    if (alvo) desenhar();
+    else posicionarEtiquetasContainers();
+  }, { passive: true });
+  addEventListener('resize', () => {
+    if (!ligado) return;
+    if (alvo) desenhar();
+    else posicionarEtiquetasContainers();
+  });
+})();
+</script>
+</body>
+</html>
