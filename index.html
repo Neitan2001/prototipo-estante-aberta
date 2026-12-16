@@ -10,7 +10,7 @@
    Não faz parte do site que os alunos vão construir.
    ========================================================= */
 html { scroll-behavior: smooth; }
-body { margin: 0; padding-top: 56px; }
+body { margin: 0; padding-top: 56px; background-color: #FAF6F0; }
 #simulador, #simulador *, #dica, #dica *, #painel, #painel *, #etiquetasDivs * {
   box-sizing: border-box;
 }
@@ -164,36 +164,12 @@ body.inspetor-on #etiquetasDivs { display: block; }
   margin: 0;
 }
 
-/* 2. Seção simples em coluna (fluxo normal, sem precisar ajustar posição) */
-.secao-clube {
-  background-color: #FFFFFF;
-  border: 1px solid #E6DCD2;
-  border-radius: 12px;
-  margin: 40px;
-  padding: 32px;
-}
-.titulo-secao {
-  font-size: 26px;
-  color: #5C2D16;
-  margin: 0 0 16px 0;
-}
-.secao-clube p {
-  font-family: Arial, Helvetica, sans-serif;
-  font-size: 16px;
-  line-height: 1.7;
-  color: #3F332C;
-  margin: 0 0 12px 0;
-}
-.secao-clube p:last-child {
-  margin-bottom: 0;
-}
-
-/* 3. Seção em linha (imagem de um lado e conteúdo de texto ao lado) */
+/* 2. Seção de conteúdo (imagem de um lado e texto ao lado) */
 .card-leitura {
   background-color: #FFFFFF;
   border: 1px solid #E6DCD2;
   border-radius: 12px;
-  margin: 0 40px 48px 40px;
+  margin: 40px;
   overflow: hidden;
   display: flex;
 }
@@ -256,7 +232,7 @@ body.inspetor-on #etiquetasDivs { display: block; }
   cursor: pointer;
 }
 
-/* 4. Rodapé simples (sem link externo) */
+/* 3. Rodapé simples (sem link externo) */
 .rodape {
   background-color: #291D18;
   color: #E7DDD3;
@@ -270,8 +246,7 @@ body.inspetor-on #etiquetasDivs { display: block; }
 }
 
 @media (max-width: 800px) {
-  .card-leitura { flex-direction: column; margin: 0 20px 32px 20px; }
-  .secao-clube { margin: 20px; padding: 22px; }
+  .card-leitura { flex-direction: column; margin: 20px; }
   .foto { width: 100%; height: 240px; }
   .leitura-texto { padding: 22px; }
   #simulador .endereco { display: none; }
@@ -310,17 +285,10 @@ body.inspetor-on #etiquetasDivs { display: block; }
 <!-- ================== O SITE (PÁGINA ÚNICA) ================== -->
 <div id="site">
 
-  <header class="cabecalho">
+  <div class="cabecalho">
     <img class="logo-icone" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='512' height='512' viewBox='0 0 100 100'><circle cx='50' cy='50' r='50' fill='%23FFF8EB'/><path d='M20 31 C30 27 42 29 50 35 C58 29 70 27 80 31 L80 71 C70 67 58 69 50 75 C42 69 30 67 20 71 Z' fill='%235C2D16'/><path d='M24 34 C32 31 42 33 48.5 38 L48.5 70 C42 65 32 63 24 66 Z' fill='%23FFFFFF'/><path d='M76 34 C68 31 58 33 51.5 38 L51.5 70 C58 65 68 63 76 66 Z' fill='%23FFFFFF'/><path d='M60 32 L68 32 L68 54 L64 50 L60 54 Z' fill='%23D97706'/></svg>" alt="Logo Estante Aberta" data-nome="logo-estante-aberta.png">
     <h1 class="titulo-site">Estante Aberta</h1>
     <p class="subtitulo-site">Clube do Livro &amp; Sebo Cultural</p>
-  </header>
-
-  <div class="secao-clube">
-    <h2 class="titulo-secao">Como Funciona o Clube</h2>
-    <p>O <strong>Estante Aberta</strong> é um clube de leitura gratuito voltado para estudantes e apaixonados por boas histórias. Todo mês escolhemos uma obra diferente para ler no nosso próprio ritmo e conversar em uma roda presencial acolhedora.</p>
-    <p>Você não precisa comprar o livro para participar: nossa estante comunitária conta com exemplares disponíveis para empréstimo solidário e troca entre os participantes.</p>
-    <p><strong>Próximo encontro presencial:</strong> sábado, 28 de março, às 15h — Sala de Leitura da Biblioteca Comunitária (entrada gratuita).</p>
   </div>
 
   <div class="card-leitura">
@@ -336,10 +304,10 @@ body.inspetor-on #etiquetasDivs { display: block; }
     </div>
   </div>
 
-  <footer class="rodape">
+  <div class="rodape">
     <p>© 2026 Clube do Livro Estante Aberta — Projeto Cultural Comunitário.</p>
     <p>Encontros mensais presenciais e empréstimo solidário de livros.</p>
-  </footer>
+  </div>
 
 </div>
 
@@ -431,7 +399,7 @@ body.inspetor-on #etiquetasDivs { display: block; }
         cP = document.getElementById('cPadding'), cC = document.getElementById('cConteudo');
   let ligado = false, alvo = null, fixado = false, mouseX = 0, mouseY = 0;
 
-  // Cria etiquetas nos cantos de todos os containers (div, header, footer) do site
+  // Cria etiquetas nos cantos de todas as divs do site
   const itensEtiqueta = [];
   function nomeCurtoContainer(el) {
     let s = el.tagName.toLowerCase();
@@ -442,7 +410,7 @@ body.inspetor-on #etiquetasDivs { display: block; }
   function prepararEtiquetasContainers() {
     etiquetasDivs.innerHTML = '';
     itensEtiqueta.length = 0;
-    site.querySelectorAll('div, header, footer').forEach(el => {
+    site.querySelectorAll('div').forEach(el => {
       if (el.hasAttribute('data-ferramenta') || el.closest('[data-ferramenta]')) return;
       const tag = document.createElement('span');
       tag.className = 'etiqueta-div';
